@@ -4,13 +4,15 @@
       "field": "mfa_enabled",
       "expected_value": false,
       "score": 30,
-      "warning": "Missing multi-factor authentication"
+      "warning": "Missing multi-factor authentication",
+      "treat_missing_as_risky": true
     },
     {
       "field": "backups_tested",
       "expected_value": false,
       "score": 25,
-      "warning": "Backups are not tested"
+      "warning": "Backups are not tested",
+      "treat_missing_as_risky": true
     },
     {
       "field": "prior_ransomware_incident",
