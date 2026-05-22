@@ -41,7 +41,7 @@ def check_threshold_rule(company, rule):
 
     for key in required_keys:
         if key not in rule:
-            raise ValueError(f"Threshold rule is missing required key: {key}")
+            raise ValueError(f"Threshold rule is missing key: {key}")
 
     if rule["field"] not in company:
         raise ValueError(f"Company data is missing field required by rule: {rule['field']}")
@@ -67,58 +67,53 @@ def check_threshold_rule(company, rule):
 
     raise ValueError(f"Unsupported operator: {operator}")
 
-def check_company(company):
-    errors = []
 
-    if not company.get("company_name"):
-        errors.append(ERROR_MESSAGES["missing_name"])
-    if not company.get("industry"):
-        errors.append(ERROR_MESSAGES["missing_industry"])
-    if company.get("revenue", 0) < 0:
-        errors.append(ERROR_MESSAGES["negative_revenue"])
-    if company.get("coverage_limit", 0) <= 0:
-        errors.append(ERROR_MESSAGES["non_positive_coverage_limit"])
+def classify_risk(score, parameters):
+    for category_rule in parameters["risk_categories"]:
+        if category_rule["min_score"] <= score <= category_rule["max_score"]:
+            return category_rule["category"]
+    return "unknown"
+
+def check_company(company, parameters=None):
+    if parameters is None:
+        parameters = load_parameters()
+
+    errors = validate_company(company)
 
     if errors:
-        return {"valid": False, "errors": errors}
+        return {
+            "valid": False,
+            "company_name": company.get("company_name"),
+            "errors": errors,
+        }
 
     score = 0
     warnings = []
 
-    if not company.get("mfa_enabled"):
-        score += 30
-        warnings.append("Missing multi-factor authentication")
+    for rule in parameters["risk_factors"]:
+        field_value = company.get(rule["field"])
 
-    if not company.get("backups_tested"):
-        score += 25
-        warnings.append("Backups are not tested")
+        if field_value == rule["expected_value"]:
+            score += rule["score"]
+            warnings.append(rule["warning"])
 
-    if company.get("prior_ransomware_incident"):
-        score += 30
-        warnings.append("Prior ransomware incident")
+    for rule in parameters["threshold_rules"]:
+        if check_threshold_rule(company, rule):
+            score += rule["score"]
+            warnings.append(rule["warning"])
 
-    if company.get("revenue", 0) > 100_000_000:
-        score += 15
-        warnings.append("Large company exposure")
+    maximum_score = parameters.get("maximum_score", 100)
 
-    if company.get("sensitive_data"):
-        score += 15
-        warnings.append("Sensitive data exposure")
+    if score > maximum_score:
+        score = maximum_score
 
-    if score > 100:
-        score = 100
-
-    if score >= 70:
-        risk = "high"
-    elif score >= 40:
-        risk = "medium"
-    else:
-        risk = "low"
+    risk_category = classify_risk(score, parameters)
 
     return {
         "valid": True,
         "company_name": company["company_name"],
         "score": score,
-        "risk_category": risk,
+        "risk_category": risk_category,
         "warnings": warnings,
     }
+
