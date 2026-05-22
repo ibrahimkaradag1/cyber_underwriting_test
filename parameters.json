@@ -1,0 +1,55 @@
+{
+  "risk_factors": [
+    {
+      "field": "mfa_enabled",
+      "expected_value": false,
+      "score": 30,
+      "warning": "Missing multi-factor authentication"
+    },
+    {
+      "field": "backups_tested",
+      "expected_value": false,
+      "score": 25,
+      "warning": "Backups are not tested"
+    },
+    {
+      "field": "prior_ransomware_incident",
+      "expected_value": true,
+      "score": 30,
+      "warning": "Prior ransomware incident"
+    },
+    {
+      "field": "sensitive_data",
+      "expected_value": true,
+      "score": 15,
+      "warning": "Sensitive data exposure"
+    }
+  ],
+  "threshold_rules": [
+    {
+      "field": "revenue",
+      "operator": ">",
+      "threshold": 100000000,
+      "score": 15,
+      "warning": "Large company exposure"
+    }
+  ],
+  "risk_categories": [
+    {
+      "min_score": 70,
+      "max_score": 100,
+      "category": "high"
+    },
+    {
+      "min_score": 40,
+      "max_score": 69,
+      "category": "medium"
+    },
+    {
+      "min_score": 0,
+      "max_score": 39,
+      "category": "low"
+    }
+  ],
+  "maximum_score": 100
+}
